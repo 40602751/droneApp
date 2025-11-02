@@ -1,0 +1,191 @@
+{% extends "dashboard/dashboard_base.html" %}
+
+{% block main_content %}
+    
+    <div class="">
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        <!--  any messages? -->
+            {% if messages %}
+                <!-- loop messages -->
+                {% for category, message in messages %}
+                    <div class="alert alert-{{category}} alert-dismissible fade show" role="alert">
+                        {{ message}}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+
+            {% endif %}
+        {% endwith %}
+    </div>
+
+    <div>
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h2 class="card-title" >{{project.title}}</h2>
+                            {% if project.can_edit() %}
+                            <div>
+                                <a data-bs-toggle="modal" data-bs-target="#staticBackdrop" class="btn btn-danger btn-sm"><i class="fas fa-trash"></i> Remove</a>
+                                <a href="{{ url_for('edit_project', project_id=project.id) }}" class="btn btn-outline-danger btn-sm mx-1"><i class="fas fa-edit"></i> Edit</a>
+
+                                {% if project.authorID == current_user.id %}
+                                <a href="{{ url_for('manage_access', project_id=project.id) }}" class="btn btn-outline-danger btn-sm mx-1">
+                                    <i class="fas fa-user-lock"></i> Manage Access
+                                </a>
+                                {% endif %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        <h6>Author: {{project.author.username}}</h6>
+                        <h6>Flight Code: {{project.flightCode}}</h6>
+                        <h6>Created: {{project.created_at.strftime('%B %d, %Y')}} <span class="text-muted">({{ created_at_humanized }})</span></h6>
+                        <h6>Edited: {{project.lastEdited.strftime('%B %d, %Y')}} <span class="text-muted">({{ last_edited_humanized }})</span></h6>
+                        <h6>Date of Flight: {{project.dateOfFlight.strftime('%B %d, %Y')}} <span class="text-muted">({{ date_status }})</span></h6>
+                        <h6>Project Purpose: {{project.get_project_purpose().title}} ({{project.get_project_purpose().code}})</h6>
+                        <h6 class="mt-3 text-muted">Description:</h6>
+                        <p>{{project.description}}</p>
+                    </div>
+                    <div class="col-md-6 map">
+                        <h5 class="text-muted">Flight Location</h5>
+                        <div class="">
+                            {% set hidden_form = True %}  
+                            {% set latitude = project.latitude %}
+                            {% set longitude = project.longitude %}
+                            {% set zoom = 14 %}
+                            {% set default_marker_latitude = project.latitude %}
+                            {% set default_marker_longitude = project.longitude %}
+                            {% set map_read_only = 1%}
+                            {% set reset_to_default_marker = 1 %}
+                            {% set default_marker_msg = 'Flight Location' %}
+                            
+                            {% include '/create_project/map_location.html'%}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+<!-- Controls -->
+<div class="mt-4">
+    <div class="row">
+        <div class="col">
+            <!-- Timeline -->
+            {% include "dashboard/timeline.html" %}
+        </div>
+        
+        <!-- Right Column: Checklist and Exports -->
+        <div class="col-sm-6">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="card-title">Documents and Checklist</h5>
+
+                    <!-- Required Documents -->
+                    <div class="mb-3">
+                        {% if project.projectType == 'Rural' %}
+                        <a href="{{ url_for('rural_checklist', project_id=project.id) }}" class="btn btn-primary w-100">
+                            <i class="fas fa-file-alt"></i> Required Documents
+                        </a>
+                        {% elif project.projectType == 'Urban' %}
+                        <a href="{{ url_for('urban_checklist', project_id=project.id) }}" class="btn btn-primary w-100">
+                            <i class="fas fa-file-alt"></i> Required Documents
+                        </a>
+                        {% else %}
+                        <a href="#" class="btn disabled w-100">
+                            <i class="fas fa-file-alt"></i> Required Documents Error
+                        </a>
+                        {% endif %}
+                    </div>
+
+                    <!-- Optional Documents -->
+                    <div class="mb-3">
+                        <a href="{{ url_for('optional', project_id=project.id) }}" class="btn btn-primary w-100">
+                            <i class="fas fa-file"></i> Optional Documents
+                        </a>
+                    </div>
+
+                    <!-- Personal Checklist -->
+                    <div class="mb-3">
+                        <a href="{{ url_for('personal', project_id=project.id) }}" class="btn btn-primary w-100">
+                            <i class="fas fa-check-circle"></i> Personal Checklist
+                        </a>
+                    </div>
+
+                    <!-- Project Files -->
+                    <div class="mb-3">
+                        <a href="{{ url_for('project_files', project_id=project.id) }}" class="btn btn-primary w-100">
+                            <i class="fas fa-folder-open"></i> Project Files
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Options -->
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title">Export Options</h5>
+
+                    <div class="mb-3">
+                        <a href="{{ url_for('export_viability_study', project_id=project.id, auto_open=1) }}" class="btn btn-primary w-100 mb-2">
+                            <i class="fa-solid fa-download"></i> Export Viability Study (PDF)
+                        </a>
+                        <a href="{{ url_for('export_site_evaluation', project_id=project.id, auto_open=1) }}" class="btn btn-primary w-100">
+                            <i class="fa-solid fa-download"></i> Export Site Evaluation (PDF)
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+    <!-- Prevents ease-in on load, due to map loading in -->
+    <style>
+        *{
+            transition: none !important;
+        }
+    </style>
+
+
+<!-- Modal for confirming project removal -->
+<div class="modal fade" id="staticBackdrop" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="staticBackdropLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <!-- Modal Header -->
+      <div class="modal-header bg-danger text-white py-2">
+        <p class="modal-title" id="staticBackdropLabel">
+          <i class="fas fa-exclamation-triangle me-2"></i> Warning: Project Removal
+        </p>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="modal-body text-center">
+        <p class="fs-5">
+          Are you sure you want to remove this project? <br> 
+          <strong>This action is irreversible!</strong>
+        </p>
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="modal-footer d-flex justify-content-center">
+        <a href="{{ url_for('remove_project', project_id=project.id) }}" class="btn btn-danger">
+          <i class="fas fa-trash-alt me-2"></i> Confirm Delete
+        </a>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          <i class="fas fa-times me-2"></i> Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+
+{% endblock %}
+
+    

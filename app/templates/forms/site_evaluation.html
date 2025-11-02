@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% import "forms/form_macros.html" as macros %}
+
+{% block content %}
+
+    {% set form_data=project.siteEvaluation[0] %}
+   
+
+{% if not form_data or form_data|length <= 0 %}
+    <div class="container text-center mt-5">
+        <h5>Oh no! Something went wrong with the form.</h5>
+        <p>Try to recreate the project, or contact the web administrator.</p>
+        <a href="{{ url_for('project', project_id=project.id) }}" class="btn btn-primary">Go Back</a>
+    </div>
+{% else %}
+    <div class="container d-flex flex-column justify-content-center align-items-center" style="min-height: 80vh;">
+        <form method="POST" class="rounded border border-danger-subtle p-3 w-75 my-3 card">
+            <div class="text-center">
+                <p class="fs-1 mb-0">{{ form_data.title }}</p>
+                <p class="fs-3 fw-light">{{ form_data.header }}</p>
+            </div>
+
+
+            <!-- Flight Details -->
+            <h4 class="mt-5">{{ form_data.form.sections[0].header }}</h4>
+            {% for field in form_data.form.sections[0].fields %}
+                {{ macros.render_field(field, errors) }}
+            {% endfor %}
+
+             <!-- Pre-site Visit -->
+             <h4 class="mt-5">{{ form_data.form.sections[1].header }}</h4>
+             {% for field2 in form_data.form.sections[1].fields %}
+                 {{ macros.render_field(field2, errors) }}
+             {% endfor %}
+
+             <!-- Emergency Contact Details -->
+             <h4 class="mt-5">{{ form_data.form.sections[2].header }}</h4>
+             {% for field2 in form_data.form.sections[2].fields %}
+                 {{ macros.render_field(field2, errors) }}
+             {% endfor %}
+
+             <!-- Airspace and Environment Diagrams -->
+             <h4 class="mt-5">{{ form_data.form.sections[3].header }}</h4>
+             {% for field2 in form_data.form.sections[3].fields %}
+                 {{ macros.render_field(field2, errors) }}
+             {% endfor %}
+
+             <!-- Site Survey -->
+             <h4 class="mt-5">{{ form_data.form.sections[4].header }}</h4>
+             {% for field2 in form_data.form.sections[4].fields %}
+                 {{ macros.render_field(field2, errors) }}
+             {% endfor %}
+
+
+            <div class="row justify-content-center">
+                <div class="col-6 mt-5">
+                    {% if project.can_edit() %}
+                    <button type="submit" class="btn btn-primary w-100">Save</button>
+                    {% else %}
+                    <a href="{{ url_for('project', project_id=project.id) }}" class="btn btn-primary w-100">Back
+                        to Project</a>
+                    {% endif %}
+                </div>
+            </div>
+        </form>
+    </div>
+{% endif %}
+
+
+ {% endblock %}
